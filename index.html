@@ -42,25 +42,25 @@
         input[type="text"] {
             flex: 1;
             min-width: 220px;
-            padding: 12px 14px;
+            padding: 14px;
             border: 1px solid #333;
             background-color: #1a1a1a;
             color: #fff;
             border-radius: 6px;
-            font-size: 14px;
+            font-size: 15px;
             outline: none;
         }
         input[type="text"]:focus {
             border-color: #e50914;
         }
         button.load-btn {
-            padding: 12px 20px;
+            padding: 14px 22px;
             background-color: #e50914;
             color: white;
             border: none;
             border-radius: 6px;
             cursor: pointer;
-            font-size: 14px;
+            font-size: 15px;
             font-weight: bold;
             transition: background 0.2s;
         }
@@ -74,7 +74,6 @@
             border-radius: 8px;
             overflow: hidden;
             box-shadow: 0 4px 20px rgba(0,0,0,0.7);
-            outline: none;
         }
         .shortcuts-info {
             background: #181818;
@@ -100,7 +99,7 @@
             color: #777;
         }
 
-        /* Custom Skip Buttons UI Styling inside Video.js Control Bar */
+        /* Custom Skip Buttons UI Styling */
         .video-js .vjs-control.vjs-custom-skip-btn {
             font-size: 13px;
             line-height: 3em;
@@ -136,15 +135,15 @@
         <div class="shortcuts-info">
             <span><b>PC Controls:</b></span>
             <span><kbd>Space</kbd> Play/Pause</span>
-            <span><kbd>← / →</kbd> -10s / +10s</span>
-            <span><kbd>F</kbd> Fullscreen</span>
+            <span><kbd>← / →</kbd> -10s / +10s Skip</span>
+            <span><kbd>F</kbd> Fullscreen / Exit</span>
         </div>
 
         <div class="notes">
             Formats: MP4, MKV, AVI, MOV, WEBM, M3U8, MPD, FLV
         </div>
         
-        <div class="player-container" tabindex="0" id="playerBox">
+        <div class="player-container">
             <video id="cloud-video" class="video-js vjs-big-play-centered vjs-fluid" controls preload="auto" playsinline webkit-playsinline>
                 <p class="vjs-no-js">Please enable JavaScript to view this video.</p>
             </video>
@@ -166,10 +165,10 @@
             }
         });
 
-        // Add Custom UI Buttons (-10s / +10s) next to Volume Panel
         player.ready(function() {
             var Component = videojs.getComponent('Component');
 
+            // Rewind Button (-10s)
             var RewindButton = videojs.extend(Component, {
                 constructor: function(player, options) {
                     Component.call(this, player, options);
@@ -184,6 +183,7 @@
             });
             videojs.registerComponent('RewindButton', RewindButton);
 
+            // Forward Button (+10s)
             var ForwardButton = videojs.extend(Component, {
                 constructor: function(player, options) {
                     Component.call(this, player, options);
@@ -198,7 +198,7 @@
             });
             videojs.registerComponent('ForwardButton', ForwardButton);
 
-            // Find VolumePanel index and insert skip buttons right before it
+            // Add buttons next to Volume Panel
             var controlBar = player.controlBar;
             var volumePanelIndex = controlBar.children().findIndex(child => child.name() === 'VolumePanel');
             
@@ -206,10 +206,37 @@
                 controlBar.addChild('RewindButton', {}, volumePanelIndex);
                 controlBar.addChild('ForwardButton', {}, volumePanelIndex + 1);
             } else {
-                // Fallback if volume panel position changes
                 controlBar.addChild('RewindButton');
                 controlBar.addChild('ForwardButton');
             }
+
+            // Direct Player Keyboard Listener (Fixes F key & Arrow keys)
+            player.el().addEventListener('keydown', function(event) {
+                let key = event.key.toLowerCase();
+                
+                // Right Arrow -> Forward 10s
+                if (event.code === 'ArrowRight' || key === 'arrowright') {
+                    player.currentTime(Math.min(player.duration() || 0, player.currentTime() + 10));
+                    event.preventDefault();
+                    event.stopPropagation();
+                }
+                // Left Arrow -> Rewind 10s
+                else if (event.code === 'ArrowLeft' || key === 'arrowleft') {
+                    player.currentTime(Math.max(0, player.currentTime() - 10));
+                    event.preventDefault();
+                    event.stopPropagation();
+                }
+                // F Key -> Fullscreen / Minimize Toggle
+                else if (event.code === 'KeyF' || key === 'f') {
+                    if (!player.isFullscreen()) {
+                        player.requestFullscreen();
+                    } else {
+                        player.exitFullscreen();
+                    }
+                    event.preventDefault();
+                    event.stopPropagation();
+                }
+            });
         });
 
         function loadAndPlayVideo() {
@@ -236,30 +263,6 @@
                 });
             });
         }
-
-        // PC Keyboard Shortcuts
-        window.addEventListener('keydown', function(event) {
-            if (document.activeElement.tagName === 'INPUT') return;
-
-            if (event.code === 'ArrowRight' || event.key === 'ArrowRight') {
-                player.currentTime(Math.min(player.duration() || 0, player.currentTime() + 10));
-                event.preventDefault();
-            } 
-            else if (event.code === 'ArrowLeft' || event.key === 'ArrowLeft') {
-                player.currentTime(Math.max(0, player.currentTime() - 10));
-                event.preventDefault();
-            } 
-            else if (event.code === 'Space' || event.key === ' ') {
-                if (player.paused()) player.play();
-                else player.pause();
-                event.preventDefault();
-            }
-            else if (event.code === 'KeyF' || event.key === 'f' || event.key === 'F') {
-                if (!player.isFullscreen()) player.requestFullscreen();
-                else player.exitFullscreen();
-                event.preventDefault();
-            }
-        });
     </script>
 </body>
 </html>
