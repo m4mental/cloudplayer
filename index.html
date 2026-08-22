@@ -2,28 +2,30 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <title>CloudPlayer - Universal Video Player</title>
     
     <!-- Video.js CSS -->
     <link href="https://vjs.zencdn.net/8.10.0/video-js.css" rel="stylesheet" />
     
     <style>
-        * { box-sizing: border-box; }
+        * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
         body {
             font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
             background-color: #0f0f0f;
             color: #ffffff;
             margin: 0;
-            padding: 20px;
+            padding: 15px;
             display: flex;
             flex-direction: column;
             align-items: center;
         }
         h2 {
-            margin-bottom: 5px;
+            margin: 5px 0 15px 0;
             color: #e50914;
             letter-spacing: 1px;
+            font-size: 24px;
+            text-align: center;
         }
         .container {
             width: 100%;
@@ -34,33 +36,35 @@
         }
         .input-group {
             display: flex;
-            gap: 10px;
+            gap: 8px;
+            flex-wrap: wrap;
         }
         input[type="text"] {
             flex: 1;
-            padding: 14px;
+            min-width: 220px;
+            padding: 12px 14px;
             border: 1px solid #333;
             background-color: #1a1a1a;
             color: #fff;
             border-radius: 6px;
-            font-size: 15px;
+            font-size: 14px;
             outline: none;
         }
         input[type="text"]:focus {
             border-color: #e50914;
         }
         button.load-btn {
-            padding: 14px 24px;
+            padding: 12px 20px;
             background-color: #e50914;
             color: white;
             border: none;
             border-radius: 6px;
             cursor: pointer;
-            font-size: 15px;
+            font-size: 14px;
             font-weight: bold;
             transition: background 0.2s;
         }
-        button.load-btn:hover {
+        button.load-btn:active {
             background-color: #b20710;
         }
         .player-container {
@@ -69,30 +73,61 @@
             background: #000;
             border-radius: 8px;
             overflow: hidden;
-            box-shadow: 0 8px 25px rgba(0,0,0,0.7);
+            box-shadow: 0 4px 20px rgba(0,0,0,0.7);
             outline: none;
         }
         .shortcuts-info {
             background: #181818;
-            padding: 12px 16px;
+            padding: 10px 14px;
             border-radius: 6px;
-            font-size: 13px;
+            font-size: 12px;
             color: #bbb;
             border-left: 4px solid #e50914;
             display: flex;
             flex-wrap: wrap;
-            gap: 15px;
+            gap: 10px;
+            align-items: center;
         }
         kbd {
             background: #333;
             color: #fff;
-            padding: 2px 6px;
-            border-radius: 4px;
+            padding: 2px 5px;
+            border-radius: 3px;
             font-family: monospace;
         }
         .notes {
-            font-size: 12px;
+            font-size: 11px;
             color: #777;
+        }
+
+        /* Custom UI Buttons Styling inside Video.js Control Bar for Mobile & Desktop */
+        .video-js .vjs-control.vjs-custom-skip-btn {
+            font-size: 13px;
+            line-height: 3em;
+            font-weight: bold;
+            cursor: pointer;
+            width: 3.2em;
+            text-align: center;
+            background: transparent;
+            color: #fff;
+        }
+        .video-js .vjs-control.vjs-custom-skip-btn:hover,
+        .video-js .vjs-control.vjs-custom-skip-btn:active {
+            color: #e50914;
+            background: rgba(255,255,255,0.15);
+        }
+
+        /* Mobile Adjustments */
+        @media (max-width: 600px) {
+            body {
+                padding: 10px;
+            }
+            h2 {
+                font-size: 20px;
+            }
+            .shortcuts-info {
+                display: none; /* Hide PC shortcuts on small mobile screens to save space */
+            }
         }
     </style>
 </head>
@@ -101,23 +136,23 @@
     <h2>CloudPlayer</h2>
     <div class="container">
         <div class="input-group">
-            <input type="text" id="videoUrl" placeholder="Paste Direct Video Link here (MP4, MKV, M3U8, AVI, MOV, WEBM, FLV)...">
-            <button class="load-btn" onclick="loadAndPlayVideo()">Play Video</button>
+            <input type="text" id="videoUrl" placeholder="Paste Direct Video Link here...">
+            <button class="load-btn" onclick="loadAndPlayVideo()">Play</button>
         </div>
         
         <div class="shortcuts-info">
-            <span><b>Laptop Controls:</b></span>
+            <span><b>PC Controls:</b></span>
             <span><kbd>Space</kbd> Play/Pause</span>
-            <span><kbd>← / → Arrow</kbd> -10s / +10s Skip</span>
+            <span><kbd>← / →</kbd> -10s / +10s</span>
             <span><kbd>F</kbd> Fullscreen</span>
         </div>
 
         <div class="notes">
-            Supported Formats: MP4, MKV, AVI, MOV, WEBM, M3U8, MPD, FLV
+            Formats: MP4, MKV, AVI, MOV, WEBM, M3U8, MPD, FLV
         </div>
         
         <div class="player-container" tabindex="0" id="playerBox">
-            <video id="cloud-video" class="video-js vjs-big-play-centered vjs-fluid" controls preload="auto">
+            <video id="cloud-video" class="video-js vjs-big-play-centered vjs-fluid" controls preload="auto" playsinline webkit-playsinline>
                 <p class="vjs-no-js">Please enable JavaScript to view this video.</p>
             </video>
         </div>
@@ -130,11 +165,49 @@
     <script src="https://cdn.jsdelivr.net/npm/videojs-flvjs.js@1.1.0/dist/videojs-flvjs.min.js"></script>
 
     <script>
-        // Initialize Player safely
+        // Initialize Player with mobile inline playback support
         var player = videojs('cloud-video', {
             fluid: true,
             responsive: true,
-            playbackRates: [0.5, 1, 1.25, 1.5, 2]
+            html5: {
+                vhs: { overrideNative: true }
+            }
+        });
+
+        // Add Custom UI Buttons (-10s / +10s) to Video.js Control Bar
+        player.ready(function() {
+            var Component = videojs.getComponent('Component');
+
+            var RewindButton = videojs.extend(Component, {
+                constructor: function(player, options) {
+                    Component.call(this, player, options);
+                    this.el_.innerHTML = "-10s";
+                    this.el_.title = "Rewind 10 seconds";
+                    this.el_.className = "vjs-control vjs-button vjs-custom-skip-btn";
+                    this.on(['click', 'tap'], function(e) {
+                        e.preventDefault();
+                        player.currentTime(Math.max(0, player.currentTime() - 10));
+                    });
+                }
+            });
+            videojs.registerComponent('RewindButton', RewindButton);
+
+            var ForwardButton = videojs.extend(Component, {
+                constructor: function(player, options) {
+                    Component.call(this, player, options);
+                    this.el_.innerHTML = "+10s";
+                    this.el_.title = "Fast Forward 10 seconds";
+                    this.el_.className = "vjs-control vjs-button vjs-custom-skip-btn";
+                    this.on(['click', 'tap'], function(e) {
+                        e.preventDefault();
+                        player.currentTime(Math.min(player.duration() || 0, player.currentTime() + 10));
+                    });
+                }
+            });
+            videojs.registerComponent('ForwardButton', ForwardButton);
+
+            player.controlBar.addChild('RewindButton', {}, 1);
+            player.controlBar.addChild('ForwardButton', {}, 3);
         });
 
         // Load and Play Function
@@ -154,60 +227,37 @@
             else if (url.includes('.mov')) type = 'video/quicktime';
             else if (url.includes('.avi')) type = 'video/x-msvideo';
 
-            // Set source and play
             player.src({ src: url, type: type });
             player.ready(function() {
                 player.play().catch(e => {
                     console.error(e);
-                    alert("Playback Error: Yeh link ya toh CORS protected hai ya browser is format ko direct play nahi kar pa raha.");
+                    alert("Playback Error: Link CORS protected ho sakti hai ya mobile browser is format ko support nahi karta.");
                 });
             });
-
-            // Auto focus player box so keyboard shortcuts work immediately
-            document.getElementById('playerBox').focus();
         }
 
-        // Windows Laptop Keyboard Event Listener (Global & Robust)
+        // Keyboard Shortcuts for PC
         window.addEventListener('keydown', function(event) {
-            // Agar user input box me type kar raha hai, toh shortcut disable rahega
             if (document.activeElement.tagName === 'INPUT') return;
 
-            // Prevent default behavior for arrow keys and space to stop page scrolling
-            if(['Space', 'ArrowLeft', 'ArrowRight', 'KeyF'].includes(event.code) || event.key === ' ' || event.key === 'ArrowLeft' || event.key === 'ArrowRight') {
-                // Let's handle keys
-            }
-
             if (event.code === 'ArrowRight' || event.key === 'ArrowRight') {
-                let newTime = Math.min(player.duration() || 0, player.currentTime() + 10);
-                player.currentTime(newTime);
+                player.currentTime(Math.min(player.duration() || 0, player.currentTime() + 10));
                 event.preventDefault();
             } 
             else if (event.code === 'ArrowLeft' || event.key === 'ArrowLeft') {
-                let newTime = Math.max(0, player.currentTime() - 10);
-                player.currentTime(newTime);
+                player.currentTime(Math.max(0, player.currentTime() - 10));
                 event.preventDefault();
             } 
             else if (event.code === 'Space' || event.key === ' ') {
-                if (player.paused()) {
-                    player.play();
-                } else {
-                    player.pause();
-                }
+                if (player.paused()) player.play();
+                else player.pause();
                 event.preventDefault();
             }
             else if (event.code === 'KeyF' || event.key === 'f' || event.key === 'F') {
-                if (!player.isFullscreen()) {
-                    player.requestFullscreen();
-                } else {
-                    player.exitFullscreen();
-                }
+                if (!player.isFullscreen()) player.requestFullscreen();
+                else player.exitFullscreen();
                 event.preventDefault();
             }
-        });
-
-        // Click karne par player focus me aa jaye taaki keys turant kaam karein
-        document.getElementById('playerBox').addEventListener('click', function() {
-            this.focus();
         });
     </script>
 </body>
