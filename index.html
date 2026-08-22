@@ -100,7 +100,7 @@
             color: #777;
         }
 
-        /* Custom UI Buttons Styling inside Video.js Control Bar for Mobile & Desktop */
+        /* Custom Skip Buttons UI Styling inside Video.js Control Bar */
         .video-js .vjs-control.vjs-custom-skip-btn {
             font-size: 13px;
             line-height: 3em;
@@ -117,17 +117,10 @@
             background: rgba(255,255,255,0.15);
         }
 
-        /* Mobile Adjustments */
         @media (max-width: 600px) {
-            body {
-                padding: 10px;
-            }
-            h2 {
-                font-size: 20px;
-            }
-            .shortcuts-info {
-                display: none; /* Hide PC shortcuts on small mobile screens to save space */
-            }
+            body { padding: 10px; }
+            h2 { font-size: 20px; }
+            .shortcuts-info { display: none; }
         }
     </style>
 </head>
@@ -165,7 +158,6 @@
     <script src="https://cdn.jsdelivr.net/npm/videojs-flvjs.js@1.1.0/dist/videojs-flvjs.min.js"></script>
 
     <script>
-        // Initialize Player with mobile inline playback support
         var player = videojs('cloud-video', {
             fluid: true,
             responsive: true,
@@ -174,7 +166,7 @@
             }
         });
 
-        // Add Custom UI Buttons (-10s / +10s) to Video.js Control Bar
+        // Add Custom UI Buttons (-10s / +10s) next to Volume Panel
         player.ready(function() {
             var Component = videojs.getComponent('Component');
 
@@ -206,11 +198,20 @@
             });
             videojs.registerComponent('ForwardButton', ForwardButton);
 
-            player.controlBar.addChild('RewindButton', {}, 1);
-            player.controlBar.addChild('ForwardButton', {}, 3);
+            // Find VolumePanel index and insert skip buttons right before it
+            var controlBar = player.controlBar;
+            var volumePanelIndex = controlBar.children().findIndex(child => child.name() === 'VolumePanel');
+            
+            if (volumePanelIndex !== -1) {
+                controlBar.addChild('RewindButton', {}, volumePanelIndex);
+                controlBar.addChild('ForwardButton', {}, volumePanelIndex + 1);
+            } else {
+                // Fallback if volume panel position changes
+                controlBar.addChild('RewindButton');
+                controlBar.addChild('ForwardButton');
+            }
         });
 
-        // Load and Play Function
         function loadAndPlayVideo() {
             var url = document.getElementById('videoUrl').value.trim();
             if (!url) {
@@ -231,12 +232,12 @@
             player.ready(function() {
                 player.play().catch(e => {
                     console.error(e);
-                    alert("Playback Error: Link CORS protected ho sakti hai ya mobile browser is format ko support nahi karta.");
+                    alert("Playback Error: Link CORS protected ho sakti hai ya format supported nahi hai.");
                 });
             });
         }
 
-        // Keyboard Shortcuts for PC
+        // PC Keyboard Shortcuts
         window.addEventListener('keydown', function(event) {
             if (document.activeElement.tagName === 'INPUT') return;
 
