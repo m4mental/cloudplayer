@@ -5,13 +5,14 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>CloudPlayer - Universal Video Player</title>
     
-    <!-- Video.js CDN -->
+    <!-- Video.js CSS -->
     <link href="https://vjs.zencdn.net/8.10.0/video-js.css" rel="stylesheet" />
     
     <style>
+        * { box-sizing: border-box; }
         body {
-            font-family: Arial, sans-serif;
-            background-color: #121212;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #0f0f0f;
             color: #ffffff;
             margin: 0;
             padding: 20px;
@@ -22,13 +23,14 @@
         h2 {
             margin-bottom: 5px;
             color: #e50914;
+            letter-spacing: 1px;
         }
         .container {
             width: 100%;
-            max-width: 800px;
+            max-width: 900px;
             display: flex;
             flex-direction: column;
-            gap: 10px;
+            gap: 12px;
         }
         .input-group {
             display: flex;
@@ -36,47 +38,61 @@
         }
         input[type="text"] {
             flex: 1;
-            padding: 12px;
-            border: 1px solid #444;
-            background-color: #1e1e1e;
+            padding: 14px;
+            border: 1px solid #333;
+            background-color: #1a1a1a;
             color: #fff;
-            border-radius: 5px;
-            font-size: 16px;
+            border-radius: 6px;
+            font-size: 15px;
+            outline: none;
+        }
+        input[type="text"]:focus {
+            border-color: #e50914;
         }
         button.load-btn {
-            padding: 12px 20px;
+            padding: 14px 24px;
             background-color: #e50914;
             color: white;
             border: none;
-            border-radius: 5px;
+            border-radius: 6px;
             cursor: pointer;
-            font-size: 16px;
+            font-size: 15px;
             font-weight: bold;
+            transition: background 0.2s;
         }
         button.load-btn:hover {
             background-color: #b20710;
         }
         .player-container {
-            margin-top: 10px;
             width: 100%;
             aspect-ratio: 16 / 9;
             background: #000;
             border-radius: 8px;
             overflow: hidden;
-            box-shadow: 0 4px 15px rgba(0,0,0,0.5);
-        }
-        .notes {
-            font-size: 13px;
-            color: #aaa;
+            box-shadow: 0 8px 25px rgba(0,0,0,0.7);
+            outline: none;
         }
         .shortcuts-info {
-            background: #1e1e1e;
-            padding: 10px 15px;
-            border-radius: 5px;
+            background: #181818;
+            padding: 12px 16px;
+            border-radius: 6px;
             font-size: 13px;
-            color: #ccc;
-            margin-top: 5px;
+            color: #bbb;
             border-left: 4px solid #e50914;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 15px;
+        }
+        kbd {
+            background: #333;
+            color: #fff;
+            padding: 2px 6px;
+            border-radius: 4px;
+            font-family: monospace;
+        }
+        .notes {
+            font-size: 12px;
+            color: #777;
         }
     </style>
 </head>
@@ -85,121 +101,47 @@
     <h2>CloudPlayer</h2>
     <div class="container">
         <div class="input-group">
-            <input type="text" id="videoUrl" placeholder="Direct Video Link paste karein (MP4, MKV, M3U8, AVI, etc.)">
-            <button class="load-btn" onclick="playVideo()">Play</button>
+            <input type="text" id="videoUrl" placeholder="Paste Direct Video Link here (MP4, MKV, M3U8, AVI, MOV, WEBM, FLV)...">
+            <button class="load-btn" onclick="loadAndPlayVideo()">Play Video</button>
         </div>
         
         <div class="shortcuts-info">
-            <b>Keyboard Shortcuts:</b> 
-            <kbd>Space</kbd> Play/Pause | 
-            <kbd>Left Arrow</kbd> -10s Rewind | 
-            <kbd>Right Arrow</kbd> +10s Forward | 
-            <kbd>F</kbd> Fullscreen
+            <span><b>Laptop Controls:</b></span>
+            <span><kbd>Space</kbd> Play/Pause</span>
+            <span><kbd>← / → Arrow</kbd> -10s / +10s Skip</span>
+            <span><kbd>F</kbd> Fullscreen</span>
         </div>
 
         <div class="notes">
-            Supported: MP4, MKV, AVI, MOV, WEBM, M3U8, MPD, FLV
+            Supported Formats: MP4, MKV, AVI, MOV, WEBM, M3U8, MPD, FLV
         </div>
         
-        <div class="player-container">
-            <video id="my-video" class="video-js vjs-big-play-centered vjs-fluid" controls preload="auto">
-                <p class="vjs-no-js">To view this video please enable JavaScript.</p>
+        <div class="player-container" tabindex="0" id="playerBox">
+            <video id="cloud-video" class="video-js vjs-big-play-centered vjs-fluid" controls preload="auto">
+                <p class="vjs-no-js">Please enable JavaScript to view this video.</p>
             </video>
         </div>
     </div>
 
-    <!-- Video.js and Plugins Scripts -->
+    <!-- Required Scripts for Video.js & Formats -->
     <script src="https://vjs.zencdn.net/8.10.0/video.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/@videojs/http-streaming@3.12.0/dist/videojs-http-streaming.min.js"></script>
-    <script src="https://cdn.jsdelivr.net/npm/videojs-contrib-dash@5.2.0/dist/videojs-dash.min.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/flv.js/1.6.2/flv.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/videojs-flvjs.js@1.1.0/dist/videojs-flvjs.min.js"></script>
 
     <script>
-        // Initialize Video.js player
-        var player = videojs('my-video');
-
-        // Custom Skip Buttons UI inside Control Bar
-        var Button = videojs.getComponent('Button');
-
-        // 10 Seconds Rewind Button
-        var RewindButton = videojs.extend(Button, {
-            constructor: function(player, options) {
-                Button.call(this, player, options);
-                this.controlText('Rewind 10 seconds');
-            },
-            buildCSSClass: function() {
-                return 'vjs-rewind-btn vjs-control vjs-button';
-            },
-            handleClick: function() {
-                var currentTime = player.currentTime();
-                player.currentTime(Math.max(0, currentTime - 10));
-            }
-        });
-        videojs.registerComponent('RewindButton', RewindButton);
-        player.controlBar.addChild('RewindButton', {}, 1); // Place near play button
-
-        // 10 Seconds Fast Forward Button
-        var ForwardButton = videojs.extend(Button, {
-            constructor: function(player, options) {
-                Button.call(this, player, options);
-                this.controlText('Fast Forward 10 seconds');
-            },
-            buildCSSClass: function() {
-                return 'vjs-forward-btn vjs-control vjs-button';
-            },
-            handleClick: function() {
-                var currentTime = player.currentTime();
-                player.currentTime(Math.min(player.duration(), currentTime + 10));
-            }
-        });
-        videojs.registerComponent('ForwardButton', ForwardButton);
-        player.controlBar.addChild('ForwardButton', {}, 3); // Place near play button
-
-        // Add icons using CSS injection dynamically
-        var style = document.createElement('style');
-        style.innerHTML = `
-            .vjs-rewind-btn .vjs-icon-placeholder:before {
-                content: "↺10";
-                font-size: 14px;
-                font-weight: bold;
-                line-height: 1.5;
-            }
-            .vjs-forward-btn .vjs-icon-placeholder:before {
-                content: "10↻";
-                font-size: 14px;
-                font-weight: bold;
-                line-height: 1.5;
-            }
-        `;
-        document.head.appendChild(style);
-
-        // Laptop Keyboard Hardware Support
-        document.addEventListener('keydown', function(event) {
-            // Check if user is typing inside the URL input box
-            if (document.activeElement.tagName === 'INPUT') return;
-
-            if (event.code === 'ArrowRight') {
-                player.currentTime(Math.min(player.duration(), player.currentTime() + 10));
-                event.preventDefault();
-            } else if (event.code === 'ArrowLeft') {
-                player.currentTime(Math.max(0, player.currentTime() - 10));
-                event.preventDefault();
-            } else if (event.code === 'Space') {
-                if (player.paused()) {
-                    player.play();
-                } else {
-                    player.pause();
-                }
-                event.preventDefault();
-            }
+        // Initialize Player safely
+        var player = videojs('cloud-video', {
+            fluid: true,
+            responsive: true,
+            playbackRates: [0.5, 1, 1.25, 1.5, 2]
         });
 
-        // Load Video Functionality
-        function playVideo() {
+        // Load and Play Function
+        function loadAndPlayVideo() {
             var url = document.getElementById('videoUrl').value.trim();
             if (!url) {
-                alert('Pehle koi valid direct video link daalein!');
+                alert('Pehle koi valid video link daalein!');
                 return;
             }
 
@@ -212,12 +154,61 @@
             else if (url.includes('.mov')) type = 'video/quicktime';
             else if (url.includes('.avi')) type = 'video/x-msvideo';
 
+            // Set source and play
             player.src({ src: url, type: type });
-            player.play().catch(error => {
-                alert("Playback Error: Link block ho sakti hai ya format browser supported nahi hai.");
-                console.error(error);
+            player.ready(function() {
+                player.play().catch(e => {
+                    console.error(e);
+                    alert("Playback Error: Yeh link ya toh CORS protected hai ya browser is format ko direct play nahi kar pa raha.");
+                });
             });
+
+            // Auto focus player box so keyboard shortcuts work immediately
+            document.getElementById('playerBox').focus();
         }
+
+        // Windows Laptop Keyboard Event Listener (Global & Robust)
+        window.addEventListener('keydown', function(event) {
+            // Agar user input box me type kar raha hai, toh shortcut disable rahega
+            if (document.activeElement.tagName === 'INPUT') return;
+
+            // Prevent default behavior for arrow keys and space to stop page scrolling
+            if(['Space', 'ArrowLeft', 'ArrowRight', 'KeyF'].includes(event.code) || event.key === ' ' || event.key === 'ArrowLeft' || event.key === 'ArrowRight') {
+                // Let's handle keys
+            }
+
+            if (event.code === 'ArrowRight' || event.key === 'ArrowRight') {
+                let newTime = Math.min(player.duration() || 0, player.currentTime() + 10);
+                player.currentTime(newTime);
+                event.preventDefault();
+            } 
+            else if (event.code === 'ArrowLeft' || event.key === 'ArrowLeft') {
+                let newTime = Math.max(0, player.currentTime() - 10);
+                player.currentTime(newTime);
+                event.preventDefault();
+            } 
+            else if (event.code === 'Space' || event.key === ' ') {
+                if (player.paused()) {
+                    player.play();
+                } else {
+                    player.pause();
+                }
+                event.preventDefault();
+            }
+            else if (event.code === 'KeyF' || event.key === 'f' || event.key === 'F') {
+                if (!player.isFullscreen()) {
+                    player.requestFullscreen();
+                } else {
+                    player.exitFullscreen();
+                }
+                event.preventDefault();
+            }
+        });
+
+        // Click karne par player focus me aa jaye taaki keys turant kaam karein
+        document.getElementById('playerBox').addEventListener('click', function() {
+            this.focus();
+        });
     </script>
 </body>
 </html>
